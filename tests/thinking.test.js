@@ -63,6 +63,51 @@ assert.deepStrictEqual(
     config('z-ai/glm-5.2', {}, true).chat_template_kwargs,
     { enable_thinking: true }
 );
+assert.strictEqual(helpers.getThinkingProfile('z-ai/GLM-5.3'), 'glm-5.3');
+assert.strictEqual(helpers.getThinkingProfile('z-ai/glm_5-3-flash'), 'glm-5.3');
+assert.strictEqual(helpers.getThinkingProfile('z-ai/glm-5.2'), 'enable-thinking');
+
+[
+    ['none', 'low'],
+    ['medium', 'low'],
+    ['low', 'low'],
+    ['high', 'high'],
+    ['xhigh', 'max'],
+    ['max', 'max']
+].forEach(function(pair) {
+    const glm = config('z-ai/glm-5.3-flash', {
+        thinking: false,
+        enable_thinking: false,
+        reasoning_effort: pair[0],
+        chat_template_kwargs: {
+            thinking: true,
+            enable_thinking: true,
+            reasoning_effort: 'high'
+        }
+    }, false);
+    assert.strictEqual(glm.enabled, true);
+    assert.strictEqual(glm.effort, pair[1]);
+    assert.deepStrictEqual(glm.top_level, { reasoning_effort: pair[1] });
+    assert.deepStrictEqual(glm.chat_template_kwargs, { clear_thinking: true });
+});
+
+const glmWithClearThinking = config('z-ai/glm-5.3', {
+    chat_template_kwargs: { clear_thinking: false }
+}, false);
+assert.deepStrictEqual(glmWithClearThinking.chat_template_kwargs, { clear_thinking: false });
+
+const glmRequest = {
+    enable_thinking: false,
+    thinking: false,
+    model: 'z-ai/glm-5.3',
+    chat_template_kwargs: { enable_thinking: false, thinking: false }
+};
+helpers.applyThinkingConfig(glmRequest, 'z-ai/glm-5.3', {}, { enabled: false, effort: 'medium' });
+assert.strictEqual(glmRequest.enable_thinking, undefined);
+assert.strictEqual(glmRequest.thinking, undefined);
+assert.deepStrictEqual(glmRequest.chat_template_kwargs, { clear_thinking: true });
+assert.strictEqual(glmRequest.reasoning_effort, 'low');
+
 const kimiK3 = config('moonshotai/kimi-k3', {}, true);
 assert.strictEqual(kimiK3.chat_template_kwargs, undefined);
 assert.deepStrictEqual(kimiK3.top_level, { reasoning_effort: 'high' });

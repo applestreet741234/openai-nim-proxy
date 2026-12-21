@@ -37,6 +37,10 @@ assert.strictEqual(
     true
 );
 assert.strictEqual(
+    helpers.isRawNimRoute({ path: '/janitor/raw/v1/chat/completions' }),
+    true
+);
+assert.strictEqual(
     helpers.isRawNimRoute({ path: '/v1/chat/completions' }),
     false
 );
@@ -77,6 +81,29 @@ const server = app.listen(0, '127.0.0.1', async function() {
         assert.strictEqual(capturedRequest.temperature, 0.4);
         assert.strictEqual(capturedRequest.max_tokens, 512);
         assert.strictEqual(body.choices[0].message.content, 'Raw response.');
+
+        const janitorResponse = await fetch(
+            'http://127.0.0.1:' + address.port + '/janitor/raw/v1/chat/completions',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    model: 'nvidia/test-model',
+                    messages,
+                    temperature: 0.4,
+                    max_tokens: 512,
+                    stream: false
+                })
+            }
+        );
+        await janitorResponse.json();
+
+        assert.strictEqual(janitorResponse.status, 200);
+        assert.deepStrictEqual(
+            capturedRequest.messages,
+            messages,
+            'The Janitor raw NIM route must preserve the prompt messages unchanged'
+        );
 
         console.log('raw-nim.test.js: all assertions passed');
     } catch (error) {
